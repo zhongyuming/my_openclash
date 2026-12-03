@@ -220,3 +220,62 @@ git push origin main
 如果选择把本目录原样放进另一个仓库的 `custom-openclash-rules/` 子目录，五个个人 provider URL 必须相应改成 `.../main/custom-openclash-rules/rules/文件名`；否则 GitHub 会返回 404。为了保持模板中约定的统一 URL，推荐把本目录内容作为仓库根目录发布。
 
 执行 `git diff --cached` 时再次搜索 `YOUR_SUBSCRIPTION_URL` 的替换位置，确认没有意外提交真实链接。
+
+## Windows Clash Verge Rev 订阅
+
+Windows 订阅由 `windows/` 下的 Cloudflare Worker 提供。构建时直接读取
+`config/mihomo.yaml` 的规则顺序和规则提供器。Windows 和 OpenClash 的五个个人
+规则集都引用本仓库 `main` 分支的 `rules/*.list`。日常添加域名只改对应的
+`.list` 并推送一次，两端各自按 86400 秒更新，也可以手动刷新规则提供器。
+如果修改规则顺序或增删规则提供器，需要重新部署 Worker，并按 OpenClash
+当前的配置方式更新路由器。使用 subconverter 时，策略定义仍由
+`config/subconverter.ini` 管理。
+
+### 部署 Cloudflare Worker
+
+在已有 Cloudflare 账号的情况下，Workers 免费计划和自带 HTTPS 的
+`workers.dev` 地址适合个人订阅，无需购买域名或维护服务器。
+先确保 Windows 能访问实际的 `workers.dev` 地址，并且 Worker 能访问供应商
+订阅。若本地访问该域名不稳定，可绑定自己已有且可达的域名。
+
+在仓库根目录运行以下 PowerShell 命令。Wrangler 登录时会打开浏览器：
+
+```powershell
+Set-Location windows
+npm ci
+npx wrangler login
+npm run deploy
+npx wrangler secret put ACCESS_TOKEN
+npx wrangler secret put PRIMARY_SUB_URL
+# 已有短期订阅时再设置
+npx wrangler secret put BACKUP_SUB_URL
+```
+
+`ACCESS_TOKEN` 使用下面命令生成的 64 位小写十六进制字符串。请保存它，
+并在 Wrangler 提示时粘贴。两个上游地址使用供应商提供的 HTTPS
+Clash/Mihomo 订阅，响应需包含实际节点组成的 `proxies` 列表。
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+在 Clash Verge Rev 的「订阅」中导入部署输出的域名对应的完整地址，
+将下方的 `ACCESS_TOKEN` 换成刚才设置的值，然后启用该配置。
+
+```text
+https://my-clash-subscription.<你的子域名>.workers.dev/profile/ACCESS_TOKEN.yaml
+```
+
+这个链接可以下载你的节点，应像密码一样保存。供应商地址保存在 Worker
+Secrets 中。Worker 只转发供应商响应中的节点，分流和策略组由仓库配置决定。
+
+### 日常切换与换供应商
+
+- 新配置中的「主代理」默认选「长期主用」。需要临时补充流量时手动选择
+  「短期备用」，用完后手动切回。默认直连和拒绝的规则仍由各自的策略处理。
+- 第一次添加备用订阅后，刷新一次 Windows 的主订阅，「短期备用」就会出现。
+- 以后换短期供应商，在 `windows/` 执行
+  `npx wrangler secret put BACKUP_SUB_URL`，然后在 Clash Verge Rev 刷新备用
+  节点提供器，或等待每小时自动更新。主订阅链接和长期节点提供器地址无需更改。
+- 暂停备用时，先切回长期，再执行
+  `npx wrangler secret delete BACKUP_SUB_URL`，并刷新主订阅。
