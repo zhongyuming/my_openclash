@@ -63,12 +63,14 @@ function profile(origin, token, hasBackup) {
 }
 
 async function nodes(upstream) {
+  let failure = "request";
   try {
     if (new URL(upstream).protocol !== 'https:') throw new Error('HTTPS required');
     const response = await fetch(upstream, {
       headers: { 'User-Agent': 'mihomo' },
       signal: AbortSignal.timeout(12000),
     });
+    failure = response.ok ? 'invalid node list' : 'HTTP ' + response.status;
     if (!response.ok) throw new Error('Upstream HTTP error');
     const { proxies } = parse(await response.text());
     if (!Array.isArray(proxies) || !proxies.length || proxies.some(proxy =>
@@ -78,7 +80,7 @@ async function nodes(upstream) {
     }
     return yaml({ proxies });
   } catch {
-    return new Response('Upstream subscription unavailable or invalid', {
+    return new Response('Upstream subscription failed: ' + failure, {
       status: 502,
       headers: { 'Cache-Control': 'no-store' },
     });
