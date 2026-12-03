@@ -1,0 +1,150 @@
+# Windows 公共配置。节点地址只在 Clash Verge Rev 的本机扩展脚本中填写。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+profile:
+  store-selected: true
+  store-fake-ip: true
+geodata-mode: true
+geodata-loader: memconservative
+geo-auto-update: true
+geo-update-interval: 24
+proxy-groups:
+  - name: 主代理
+    type: select
+    proxies:
+      - DIRECT
+  - name: AI
+    type: select
+    proxies:
+      - 主代理
+  - name: 编程开发
+    type: select
+    proxies:
+      - 主代理
+      - DIRECT
+  - name: 微软
+    type: select
+    proxies:
+      - DIRECT
+      - 主代理
+  - name: Netflix
+    type: select
+    proxies:
+      - 主代理
+  - name: YouTube
+    type: select
+    proxies:
+      - 主代理
+      - DIRECT
+  - name: Telegram
+    type: select
+    proxies:
+      - 主代理
+  - name: Steam
+    type: select
+    proxies:
+      - DIRECT
+      - 主代理
+  - name: 游戏
+    type: select
+    proxies:
+      - DIRECT
+      - 主代理
+  - name: 我的代理网站
+    type: select
+    proxies:
+      - 主代理
+      - DIRECT
+  - name: 我的直连网站
+    type: select
+    proxies:
+      - DIRECT
+      - 主代理
+  - name: 我的拒绝网站
+    type: select
+    proxies:
+      - REJECT
+      - DIRECT
+rule-providers:
+  MyProxy:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/zhongyuming/my_openclash/main/rules/my-proxy.list
+    path: ./rule_provider/MyProxy.list
+    interval: 86400
+  MyDirect:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/zhongyuming/my_openclash/main/rules/my-direct.list
+    path: ./rule_provider/MyDirect.list
+    interval: 86400
+  MyAI:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/zhongyuming/my_openclash/main/rules/my-ai.list
+    path: ./rule_provider/MyAI.list
+    interval: 86400
+  MyDev:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/zhongyuming/my_openclash/main/rules/my-dev.list
+    path: ./rule_provider/MyDev.list
+    interval: 86400
+  MyReject:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/zhongyuming/my_openclash/main/rules/my-reject.list
+    path: ./rule_provider/MyReject.list
+    interval: 86400
+  TelegramIP:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs
+    path: ./rule_provider/TelegramIP.mrs
+    interval: 86400
+  ChinaDomain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
+    path: ./rule_provider/ChinaDomain.mrs
+    interval: 86400
+rules:
+  - RULE-SET,MyReject,我的拒绝网站
+  - RULE-SET,MyDirect,我的直连网站
+  - RULE-SET,MyAI,AI
+  - RULE-SET,MyDev,编程开发
+  - RULE-SET,MyProxy,我的代理网站
+  - GEOSITE,private,DIRECT
+  - GEOSITE,steam,Steam
+  - GEOSITE,category-ai-!cn,AI
+  - GEOSITE,category-dev@cn,DIRECT
+  - GEOSITE,category-dev,编程开发
+  - GEOSITE,microsoft,微软
+  - GEOSITE,netflix,Netflix
+  - GEOSITE,telegram,Telegram
+  - RULE-SET,TelegramIP,Telegram
+  - GEOSITE,category-games@cn,DIRECT
+  - GEOSITE,category-games,游戏
+  - GEOSITE,youtube,YouTube
+  - GEOSITE,gfw,主代理
+  - GEOSITE,category-scholar-!cn,主代理
+  - GEOSITE,category-social-media-!cn,主代理
+  - GEOSITE,category-browser-!cn,主代理
+  - GEOSITE,category-anticensorship,主代理
+  - GEOSITE,category-vpnservices,主代理
+  - RULE-SET,ChinaDomain,DIRECT
+  - GEOIP,private,DIRECT,no-resolve
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,DIRECT

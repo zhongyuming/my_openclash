@@ -223,59 +223,24 @@ git push origin main
 
 ## Windows Clash Verge Rev 订阅
 
-Windows 订阅由 `windows/` 下的 Cloudflare Worker 提供。构建时直接读取
-`config/mihomo.yaml` 的规则顺序和规则提供器。Windows 和 OpenClash 的五个个人
-规则集都引用本仓库 `main` 分支的 `rules/*.list`。日常添加域名只改对应的
-`.list` 并推送一次，两端各自按 86400 秒更新，也可以手动刷新规则提供器。
-如果修改规则顺序或增删规则提供器，需要重新部署 Worker，并按 OpenClash
-当前的配置方式更新路由器。使用 subconverter 时，策略定义仍由
-`config/subconverter.ini` 管理。
-
-### 部署 Cloudflare Worker
-
-在已有 Cloudflare 账号的情况下，Workers 免费计划和自带 HTTPS 的
-`workers.dev` 地址适合个人订阅，无需购买域名或维护服务器。
-先确保 Windows 能访问实际的 `workers.dev` 地址，并且 Worker 能访问供应商
-订阅。若本地访问该域名不稳定，可绑定自己已有且可达的域名。
-
-在仓库根目录运行以下 PowerShell 命令。Wrangler 登录时会打开浏览器：
-
-```powershell
-Set-Location windows
-npm ci
-npx wrangler login
-npm run deploy
-npx wrangler secret put ACCESS_TOKEN
-npx wrangler secret put PRIMARY_SUB_URL
-# 已有短期订阅时再设置
-npx wrangler secret put BACKUP_SUB_URL
-```
-
-`ACCESS_TOKEN` 使用下面命令生成的 64 位小写十六进制字符串。请保存它，
-并在 Wrangler 提示时粘贴。两个上游地址使用供应商提供的 HTTPS
-Clash/Mihomo 订阅，响应需包含实际节点组成的 `proxies` 列表。
-
-```powershell
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-```
-
-在 Clash Verge Rev 的「订阅」中导入部署输出的域名对应的完整地址，
-将下方的 `ACCESS_TOKEN` 换成刚才设置的值，然后启用该配置。
+在「订阅」页导入以下 GitHub Raw 链接：
 
 ```text
-https://my-clash-subscription.<你的子域名>.workers.dev/profile/ACCESS_TOKEN.yaml
+https://raw.githubusercontent.com/zhongyuming/my_openclash/main/config/windows.yaml
 ```
 
-这个链接可以下载你的节点，应像密码一样保存。供应商地址保存在 Worker
-Secrets 中。Worker 只转发供应商响应中的节点，分流和策略组由仓库配置决定。
+在导入的订阅卡片上打开「扩展脚本」，粘贴
+`config/windows-local.example.js` 的内容。在脚本顶部填写长期订阅地址
+`primaryUrl`，短期地址 `backupUrl` 可留空。保存后再启用这份订阅。
+使用供应商提供的 HTTPS Clash/Mihomo 节点订阅地址；节点由本机 Mihomo 下载。
+请只在客户端编辑真实地址，仓库里的示例脚本保留空值。
 
-### 日常切换与换供应商
+「主代理」默认选「长期主用」。有备用地址时，在「主代理」手动选择「短期备用」。
+更换供应商时，在本机扩展脚本中改 `backupUrl`，保存并重新应用配置，然后到代理提供器
+页面手动刷新备用节点。GitHub 配置链接和自定义规则无需改动。
 
-- 新配置中的「主代理」默认选「长期主用」。需要临时补充流量时手动选择
-  「短期备用」，用完后手动切回。默认直连和拒绝的规则仍由各自的策略处理。
-- 第一次添加备用订阅后，刷新一次 Windows 的主订阅，「短期备用」就会出现。
-- 以后换短期供应商，在 `windows/` 执行
-  `npx wrangler secret put BACKUP_SUB_URL`，然后在 Clash Verge Rev 刷新备用
-  节点提供器，或等待每小时自动更新。主订阅链接和长期节点提供器地址无需更改。
-- 暂停备用时，先切回长期，再执行
-  `npx wrangler secret delete BACKUP_SUB_URL`，并刷新主订阅。
+Windows 与 OpenClash 的五个个人规则提供器都读取本仓库 `main` 的
+`rules/*.list`。日常增加域名只需修改相应的 `.list` 并推送一次。
+两个客户端各自按 86400 秒更新，也可以手动刷新规则提供器。
+`config/windows.yaml` 沿用 `config/mihomo.yaml` 的规则顺序。若修改的是
+规则优先级或策略组结构，需同步相应平台的配置；日常增删域名无需改配置。
