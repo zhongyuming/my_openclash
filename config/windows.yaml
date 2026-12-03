@@ -13,6 +13,8 @@ geodata-mode: true
 geodata-loader: memconservative
 geo-auto-update: true
 geo-update-interval: 24
+# Clash Verge Rev requires a node field when importing the public profile.
+proxies: []
 proxy-groups:
   - name: 主代理
     type: select
